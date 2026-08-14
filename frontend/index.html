@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业知识库问答系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            height: 100vh;
+            display: flex;
+        }
+        .sidebar {
+            width: 280px;
+            background: #fff;
+            border-right: 1px solid #e4e7ed;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #e4e7ed;
+        }
+        .sidebar-header h2 {
+            font-size: 18px;
+            color: #303133;
+            margin-bottom: 10px;
+        }
+        .kb-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .upload-area {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e4e7ed;
+        }
+        .upload-area input[type="file"] {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #409eff;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #66b1ff; }
+        .btn-danger {
+            background: #f56c6c;
+            color: #fff;
+            margin-top: 8px;
+        }
+        .btn-danger:hover { background: #f78989; }
+        .session-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .session-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f5f7fa;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .session-item:hover, .session-item.active {
+            background: #ecf5ff;
+            color: #409eff;
+        }
+        .new-session {
+            margin: 10px 20px;
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            padding: 20px;
+            background: #fff;
+            border-bottom: 1px solid #e4e7ed;
+        }
+        .chat-header h1 {
+            font-size: 20px;
+            color: #303133;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .message {
+            max-width: 80%;
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+        .message.user {
+            background: #409eff;
+            color: #fff;
+            margin-left: auto;
+        }
+        .message.assistant {
+            background: #fff;
+            border: 1px solid #e4e7ed;
+            color: #303133;
+        }
+        .sources {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #dcdfe6;
+            font-size: 12px;
+            color: #606266;
+        }
+        .sources-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .chat-input-area {
+            padding: 20px;
+            background: #fff;
+            border-top: 1px solid #e4e7ed;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+            resize: none;
+        }
+        .send-btn {
+            width: 100px;
+            background: #409eff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .send-btn:hover { background: #66b1ff; }
+        .send-btn:disabled { background: #a0cfff; cursor: not-allowed; }
+        .status {
+            padding: 10px 20px;
+            font-size: 12px;
+            color: #909399;
+        }
+        .source-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .source-item {
+            background: #f5f7fa;
+            border-radius: 6px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .source-item:hover {
+            background: #ecf5ff;
+        }
+        .source-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .source-title {
+            font-weight: 600;
+            color: #303133;
+            font-size: 13px;
+        }
+        .source-meta {
+            color: #409eff;
+            font-size: 12px;
+        }
+        .source-preview {
+            color: #606266;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background: #fff;
+            margin: 5% auto;
+            padding: 24px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e4e7ed;
+        }
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+        }
+        .modal-close {
+            font-size: 24px;
+            color: #909399;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-close:hover { color: #303133; }
+        .modal-body {
+            color: #606266;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+        .modal-meta {
+            margin-bottom: 16px;
+            color: #409eff;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div id="sourceModal" class="modal" onclick="closeModalOutside(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title" id="modalTitle">来源详情</div>
+                    <div class="modal-meta" id="modalMeta"></div>
+                </div>
+                <span class="modal-close" onclick="closeSourceModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>知识库</h2>
+            <select class="kb-select" id="kbSelect">
+                <option value="default">default</option>
+            </select>
+        </div>
+        <div class="upload-area">
+            <input type="file" id="fileInput" accept=".txt,.md,.pdf,.docx,.doc">
+            <select id="strategySelect" style="width:100%;margin-bottom:10px;padding:6px;">
+                <option value="recursive">递归分块</option>
+                <option value="markdown">Markdown分块</option>
+                <option value="character">字符分块</option>
+            </select>
+            <button class="btn btn-primary" onclick="uploadFile()">上传文档</button>
+            <button class="btn btn-danger" onclick="clearKB()">清空知识库</button>
+        </div>
+        <button class="btn btn-primary" onclick="newSession()">新建会话</button>
+        <div class="session-list" id="sessionList"></div>
+    </div>
+    <div class="main">
+        <div class="chat-header">
+            <h1>企业知识库智能问答</h1>
+        </div>
+        <div class="status" id="status">就绪</div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-area">
+            <textarea class="chat-input" id="questionInput" rows="2" placeholder="请输入问题..." onkeydown="handleKeydown(event)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendQuestion()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let currentSessionId = null;
+        let currentKbId = 'default';
+
+        document.getElementById('kbSelect').addEventListener('change', function() {
+            currentKbId = this.value;
+            loadSessions();
+        });
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const strategy = document.getElementById('strategySelect').value;
+            if (!fileInput.files.length) {
+                alert('请选择文件');
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('kb_id', currentKbId);
+            formData.append('strategy', strategy);
+
+            setStatus('正在上传处理...');
+            try {
+                const res = await fetch(`${API_BASE}/documents/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    loadKnowledgeBases();
+                } else {
+                    alert('上传失败：' + data.detail);
+                }
+            } catch (e) {
+                alert('上传失败：' + e.message);
+            }
+            setStatus('就绪');
+        }
+
+        async function clearKB() {
+            if (!confirm(`确定要清空知识库 ${currentKbId} 吗？`)) return;
+            setStatus('正在清空...');
+            try {
+                const res = await fetch(`${API_BASE}/documents/${currentKbId}`, { method: 'DELETE' });
+                const data = await res.json();
+                alert(data.message);
+                loadKnowledgeBases();
+            } catch (e) {
+                alert('清空失败：' + e.message);
+            }
+            setStatus('就绪');
+        }
+
+        async function loadKnowledgeBases() {
+            try {
+                const res = await fetch(`${API_BASE}/documents/knowledge-bases`);
+                const data = await res.json();
+                const select = document.getElementById('kbSelect');
+                const oldValue = select.value;
+                select.innerHTML = '';
+                data.forEach(kb => {
+                    const option = document.createElement('option');
+                    option.value = kb.kb_id;
+                    option.textContent = `${kb.kb_id} (${kb.document_count}段)`;
+                    select.appendChild(option);
+                });
+                if (Array.from(select.options).some(o => o.value === oldValue)) {
+                    select.value = oldValue;
+                }
+                currentKbId = select.value;
+            } catch (e) {
+                console.error('加载知识库失败', e);
+            }
+        }
+
+        async function newSession() {
+            currentSessionId = null;
+            document.getElementById('chatMessages').innerHTML = '';
+            setStatus('新会话已创建');
+            loadSessions();
+        }
+
+        async function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            if (!question) return;
+
+            input.value = '';
+            addMessage('user', question);
+            document.getElementById('sendBtn').disabled = true;
+            setStatus('正在思考...');
+
+            try {
+                const res = await fetch(`${API_BASE}/chat/ask`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: question,
+                        kb_id: currentKbId,
+                        session_id: currentSessionId
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    currentSessionId = data.session_id;
+                    addMessage('assistant', data.answer, data.sources);
+                    loadSessions();
+                } else {
+                    addMessage('assistant', '请求失败：' + data.detail);
+                }
+            } catch (e) {
+                addMessage('assistant', '请求失败：' + e.message);
+            }
+            document.getElementById('sendBtn').disabled = false;
+            setStatus('就绪');
+        }
+
+        function addMessage(role, content, sources) {
+            const container = document.getElementById('chatMessages');
+            const msg = document.createElement('div');
+            msg.className = `message ${role}`;
+            msg.innerHTML = `<div>${escapeHtml(content).replace(/\n/g, '<br>')}</div>`;
+            if (sources && sources.length) {
+                const sourcesHtml = sources.map((s, idx) => {
+                    const pageText = s.page ? `第${s.page}页` : '无页码';
+                    // Rerank 分数越高越相关，优先展示
+                    const rerankText = (s.rerank_score !== undefined && s.rerank_score !== null)
+                        ? `Rerank ${s.rerank_score.toFixed(2)}`
+                        : '';
+                    const metaParts = [pageText, rerankText].filter(Boolean);
+                    const metaText = metaParts.join(' · ');
+                    const preview = s.content ? s.content.slice(0, 80).replace(/\n/g, ' ') + '...' : '';
+                    const sourceData = encodeURIComponent(JSON.stringify(s));
+                    return `<div class="source-item" data-source="${sourceData}" onclick="showSourceModal(this)">
+                        <div class="source-header">
+                            <span class="source-title">${escapeHtml(s.filename)}</span>
+                            <span class="source-meta">${escapeHtml(metaText)}</span>
+                        </div>
+                        <div class="source-preview">${escapeHtml(preview)}</div>
+                    </div>`;
+                }).join('');
+                msg.innerHTML += `<div class="sources"><div class="sources-title">参考来源（点击可查看完整原文）：</div><div class="source-list">${sourcesHtml}</div></div>`;
+            }
+            container.appendChild(msg);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showSourceModal(element) {
+            const sourceData = element.getAttribute('data-source');
+            const source = JSON.parse(decodeURIComponent(sourceData));
+
+            document.getElementById('modalTitle').textContent = source.filename;
+
+            const metaParts = [];
+            if (source.page) metaParts.push(`第 ${source.page} 页`);
+            if (source.rerank_score !== undefined && source.rerank_score !== null) {
+                metaParts.push(`Rerank 分数 ${source.rerank_score.toFixed(4)}（越高越相关）`);
+            }
+            if (source.rrf_score) metaParts.push(`RRF 匹配度 ${(source.rrf_score * 100).toFixed(1)}%`);
+            if (source.vector_score !== undefined && source.vector_score !== null) {
+                metaParts.push(`向量距离 ${source.vector_score.toFixed(4)}`);
+            }
+            if (source.keyword_rank) metaParts.push(`BM25 排名 ${source.keyword_rank}`);
+            document.getElementById('modalMeta').textContent = metaParts.join(' · ');
+
+            document.getElementById('modalBody').textContent = source.content || '';
+            document.getElementById('sourceModal').style.display = 'block';
+        }
+
+        function closeSourceModal() {
+            document.getElementById('sourceModal').style.display = 'none';
+        }
+
+        function closeModalOutside(event) {
+            if (event.target.id === 'sourceModal') {
+                closeSourceModal();
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function handleKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendQuestion();
+            }
+        }
+
+        function setStatus(text) {
+            document.getElementById('status').textContent = text;
+        }
+
+        async function loadSessions() {
+            try {
+                const res = await fetch(`${API_BASE}/sessions/?kb_id=${currentKbId}`);
+                const data = await res.json();
+                const list = document.getElementById('sessionList');
+                list.innerHTML = '';
+                data.sessions.forEach(s => {
+                    const item = document.createElement('div');
+                    item.className = 'session-item' + (s.session_id === currentSessionId ? ' active' : '');
+                    item.textContent = s.last_question || s.session_id.slice(0, 8);
+                    item.title = s.last_question || s.session_id;
+                    item.onclick = () => loadSessionHistory(s.session_id);
+                    list.appendChild(item);
+                });
+            } catch (e) {
+                console.error('加载会话失败', e);
+            }
+        }
+
+        async function loadSessionHistory(sessionId) {
+            currentSessionId = sessionId;
+            try {
+                const res = await fetch(`${API_BASE}/sessions/${sessionId}/history`);
+                const data = await res.json();
+                const container = document.getElementById('chatMessages');
+                container.innerHTML = '';
+                data.history.reverse().forEach(item => {
+                    addMessage('user', item.question);
+                    addMessage('assistant', item.answer);
+                });
+                loadSessions();
+            } catch (e) {
+                console.error('加载历史失败', e);
+            }
+        }
+
+        loadKnowledgeBases();
+        loadSessions();
+    </script>
+</body>
+</html>
